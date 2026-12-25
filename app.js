@@ -561,3 +561,173 @@ renderHistory();
 updateStats();
 
 navigate("dashboard");
+
+
+/* =====================================
+   LEADFINDER PRO — GENERATOR AI DEMO
+===================================== */
+
+function addBusinessTools(lead) {
+  const email = getEmail(lead);
+
+  return `
+    <div class="business-tools">
+      <h3>Studio stron WWW</h3>
+      <p>Przygotuj indywidualny projekt dla tej firmy.</p>
+
+      <button class="btn-primary" id="generateDemo">
+        ✦ Stwórz przykładową stronę
+      </button>
+
+      <button class="btn-secondary" id="generateInquiry">
+        ✉ Przygotuj zapytanie e-mail
+      </button>
+
+      <p id="generatorStatus"></p>
+
+      <div id="inquiryBox" style="display:none">
+        <h3>Przykładowa wiadomość</h3>
+        <textarea id="inquiryText" rows="9"></textarea>
+        <button class="btn-secondary" id="copyInquiry">
+          Kopiuj wiadomość
+        </button>
+        ${email ? `
+          <a href="mailto:${escapeHTML(email)}"
+             class="btn-primary"
+             id="openEmail">
+            Otwórz pocztę
+          </a>
+        ` : "<p>Firma nie ma adresu e-mail w danych.</p>"}
+        <small>Przed wysłaniem sprawdź, czy masz odpowiednią podstawę prawną do kontaktu.</small>
+      </div>
+    </div>
+  `;
+}
+
+function createInquiry(lead) {
+  const name = lead.name || "Państwa firma";
+  const category = lead.category || "Państwa branża";
+
+  return `Dzień dobry,
+
+Przygotowuję przykładowe projekty stron internetowych dla firm z branży ${category}.
+
+Czy byliby Państwo zainteresowani zapoznaniem się z przykładową, nieoficjalną makietą strony dla ${name}?
+
+Wiadomość ma charakter zapytania. Nie jest to oficjalna strona ani współpraca z Państwa firmą.
+
+Pozdrawiam`;
+}
+
+function createDemoWebsite(lead) {
+  const name = escapeHTML(lead.name || "Twoja firma");
+  const category = escapeHTML(lead.category || "Usługi");
+  const address = escapeHTML(lead.address || "Dane adresowe do uzupełnienia");
+  const email = escapeHTML(getEmail(lead) || "Brak danych");
+  const phone = escapeHTML(lead.phone || "Brak danych");
+
+  const html = `<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${name} — projekt demonstracyjny</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f7fb;color:#172033;font-family:Arial,sans-serif}
+.demo{background:#fff0c2;color:#684900;text-align:center;padding:12px;font-size:13px}
+header{padding:25px 8%;display:flex;justify-content:space-between;align-items:center;background:white}
+.logo{font-size:23px;font-weight:800}
+.hero{padding:100px 8%;background:linear-gradient(120deg,#101d39,#294b78);color:white}
+.hero h1{font-size:clamp(35px,6vw,65px);max-width:750px;margin:0 0 20px}
+.hero p{font-size:19px;color:#dce7f8;max-width:600px;line-height:1.6}
+.btn{display:inline-block;background:#75a7ff;color:#07152d;padding:15px 25px;border-radius:10px;text-decoration:none;font-weight:bold;margin-top:20px}
+section{padding:65px 8%}
+h2{font-size:32px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:20px}
+.card{background:white;padding:25px;border-radius:16px;box-shadow:0 8px 30px #17203312}
+footer{padding:35px 8%;background:#101d39;color:white;line-height:1.8}
+@media(max-width:600px){header{padding:20px;flex-direction:column;gap:12px}.hero{padding:70px 7%}section{padding:45px 7%}}
+</style>
+</head>
+<body>
+<div class="demo">PROJEKT DEMONSTRACYJNY — nieoficjalna makieta, nie jest to strona firmy.</div>
+<header>
+<div class="logo">${name}</div>
+<div>${category}</div>
+</header>
+<main>
+<div class="hero">
+<h1>Poznaj ofertę ${name}</h1>
+<p>Profesjonalne rozwiązania i indywidualne podejście do klienta.</p>
+<a class="btn" href="#kontakt">Dane kontaktowe</a>
+</div>
+<section>
+<h2>O firmie</h2>
+<p>W tym miejscu można umieścić zatwierdzony przez właściciela opis działalności, doświadczenia i usług firmy.</p>
+</section>
+<section>
+<h2>Oferta</h2>
+<div class="cards">
+<div class="card"><h3>Usługi</h3><p>Miejsce na opis usług oferowanych przez firmę.</p></div>
+<div class="card"><h3>Indywidualne podejście</h3><p>Miejsce na informacje potwierdzone przez właściciela.</p></div>
+<div class="card"><h3>Kontakt</h3><p>Skontaktuj się z firmą, aby uzyskać więcej informacji.</p></div>
+</div>
+</section>
+</main>
+<footer id="kontakt">
+<h2>Kontakt</h2>
+<p>${name}</p>
+<p>${address}</p>
+<p>E-mail: ${email}</p>
+<p>Telefon: ${phone}</p>
+<p>Projekt demonstracyjny — dane wymagają potwierdzenia przez właściciela firmy.</p>
+</footer>
+</body>
+</html>`;
+
+  const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const tab = window.open(url, "_blank");
+
+  if (!tab) {
+    alert("Przeglądarka zablokowała nowe okno. Zezwól na wyskakujące okna i spróbuj ponownie.");
+  }
+
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+/* PODŁĄCZENIE DO SZCZEGÓŁÓW FIRMY */
+
+const originalShowDetails = showDetails;
+
+showDetails = function(id, source) {
+  originalShowDetails(id, source);
+
+  const lead = source.find(item => String(item.id) === String(id));
+  if (!lead) return;
+
+  const details = $("#leadDetails");
+  details.insertAdjacentHTML("beforeend", addBusinessTools(lead));
+
+  $("#generateDemo")?.addEventListener("click", () => {
+    createDemoWebsite(lead);
+  });
+
+  $("#generateInquiry")?.addEventListener("click", () => {
+    $("#inquiryText").value = createInquiry(lead);
+    $("#inquiryBox").style.display = "block";
+    $("#generatorStatus").textContent = "Wiadomość przygotowana. Sprawdź ją przed użyciem.";
+  });
+
+  $("#copyInquiry")?.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText($("#inquiryText").value);
+      $("#generatorStatus").textContent = "Skopiowano wiadomość.";
+    } catch {
+      $("#inquiryText").select();
+      document.execCommand("copy");
+      $("#generatorStatus").textContent = "Skopiowano wiadomość.";
+    }
+  });
+};
