@@ -1,8 +1,8 @@
 
 const OVERPASS_SERVERS = [
+  "https://overpass.private.coffee/api/interpreter",
   "https://overpass-api.de/api/interpreter",
-  "https://overpass.kumi.systems/api/interpreter",
-  "https://overpass.private.coffee/api/interpreter"
+  "https://maps.mail.ru/osm/tools/overpass/api/interpreter"
 ];
 
 const NOMINATIM_URL = "https://nominatim.openstreetmap.org/search";
@@ -23,7 +23,7 @@ function clean(value) {
   return String(value || "").replace(/["\\]/g, "").trim();
 }
 
-async function fetchWithTimeout(url, options = {}, timeout = 25000) {
+async function timedFetch(url, options = {}, timeout = 10000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
 
@@ -38,24 +38,24 @@ async function fetchWithTimeout(url, options = {}, timeout = 25000) {
 }
 
 async function geocode(city, region) {
-  const location = region
+  const query = region
     ? `${city}, województwo ${region}, Polska`
     : `${city}, Polska`;
 
   const url = new URL(NOMINATIM_URL);
-  url.searchParams.set("q", location);
+  url.searchParams.set("q", query);
   url.searchParams.set("format", "jsonv2");
   url.searchParams.set("limit", "1");
   url.searchParams.set("countrycodes", "pl");
 
-  const response = await fetchWithTimeout(url, {
+  const response = await timedFetch(url, {
     headers: {
-      "User-Agent": "LeadFinderPRO/3.1"
+      "User-Agent": "LeadFinderPRO/3.2 (website search application)"
     }
-  }, 15000);
+  }, 10000);
 
   if (!response.ok) {
-    throw new Error("Nie udało się połączyć z geokoderem OpenStreetMap.");
+    throw new Error(`Geokoder zwrócił błąd HTTP ${response.status}.`);
   }
 
   const data = await response.json();
@@ -74,92 +74,57 @@ function buildQuery(lat, lon, category) {
   const filter = CATEGORY_FILTERS[category] || CATEGORY_FILTERS.all;
 
   return `
-[out:json][timeout:30];
+[out:json][timeout:10][maxsize:134217728];
 (
-  node(around:8000,${lat},${lon})${filter};
-  way(around:8000,${lat},${lon})${filter};
-  relation(around:8000,${lat},${lon})${filter};
+  node(around:5000,${lat},${lon})${filter};
+  way(around:5000,${lat},${lon})${filter};
 );
 out center tags;
 `;
 }
 
 async function searchOverpass(query) {
-  let lastError = null;
+  const errors = [];
 
   for (const server of OVERPASS_SERVERS) {
     try {
-      const response = await fetchWithTimeout(server, {
+      const response = await timedFetch(server, {
         method: "POST",
         headers: {
-          "Content-Type": "application/x-www-form-urlencoded"
+          "Content-Type": "application/x-www-form-urlencoded",
+          "Accept": "application/json"
         },
         body: `data=${encodeURIComponent(query)}`
-      }, 40000);
+      }, 12000);
 
       if (!response.ok) {
-        lastError = new Error(
-          `Serwer ${server} zwrócił kod ${response.status}.`
-        );
+        errors.push(`${new URL(server).hostname}: HTTP ${response.status}`);
         continue;
       }
 
       const data = await response.json();
 
       if (!Array.isArray(data.elements)) {
-        lastError = new Error("Serwer zwrócił nieprawidłowe dane.");
+        errors.push(`${new URL(server).hostname}: nieprawidłowa odpowiedź`);
         continue;
       }
 
       return data.elements;
 
     } catch (error) {
-      lastError = error;
+      errors.push(
+        `${new URL(server).hostname}: ${
+          error.name === "AbortError" ? "timeout" : error.message
+        }`
+      );
     }
   }
 
-  console.error("Wszystkie serwery Overpass zawiodły:", lastError);
+  console.error("Overpass errors:", errors);
 
   throw new Error(
-    "Wszystkie serwery wyszukiwania są chwilowo niedostępne. Spróbuj ponownie za kilka minut."
+    "Nie udało się połączyć z żadnym serwerem. Szczegóły znajdują się w logach Vercel."
   );
-}
-
-function getEmail(tags) {
-  return (
-    tags.email ||
-    tags["contact:email"] ||
-    tags["contact:mail"] ||
-    ""
-  ).trim();
-}
-
-function getPhone(tags) {
-  return (
-    tags.phone ||
-    tags["contact:phone"] ||
-    ""
-  ).trim();
-}
-
-function getWebsite(tags) {
-  return (
-    tags.website ||
-    tags["contact:website"] ||
-    tags.url ||
-    ""
-  ).trim();
-}
-
-function getAddress(tags) {
-  const parts = [
-    tags["addr:street"],
-    tags["addr:housenumber"],
-    tags["addr:postcode"],
-    tags["addr:city"] || tags["addr:place"]
-  ].filter(Boolean);
-
-  return parts.join(" ") || "Brak adresu w OpenStreetMap";
 }
 
 function normalizeElement(element) {
@@ -175,11 +140,30 @@ function normalizeElement(element) {
       tags.craft ||
       tags.tourism ||
       "Inna",
-    address: getAddress(tags),
+    address: [
+      tags["addr:street"],
+      tags["addr:housenumber"],
+      tags["addr:postcode"],
+      tags["addr:city"] || tags["addr:place"]
+    ].filter(Boolean).join(" ") || "Brak adresu w OpenStreetMap",
     city: tags["addr:city"] || "",
-    email: getEmail(tags),
-    phone: getPhone(tags),
-    website: getWebsite(tags),
+    email: (
+      tags.email ||
+      tags["contact:email"] ||
+      tags["contact:mail"] ||
+      ""
+    ).trim(),
+    phone: (
+      tags.phone ||
+      tags["contact:phone"] ||
+      ""
+    ).trim(),
+    website: (
+      tags.website ||
+      tags["contact:website"] ||
+      tags.url ||
+      ""
+    ).trim(),
     lat: element.lat ?? element.center?.lat ?? null,
     lon: element.lon ?? element.center?.lon ?? null,
     source: "OpenStreetMap"
@@ -228,16 +212,9 @@ export default async function handler(req, res) {
     const safeRegion = clean(region);
 
     const coordinates = await geocode(safeCity, safeRegion);
+    const query = buildQuery(coordinates.lat, coordinates.lon, category);
 
-    const query = buildQuery(
-      coordinates.lat,
-      coordinates.lon,
-      category
-    );
-
-    const elements = await searchOverpass(query);
-
-    let results = elements
+    let results = (await searchOverpass(query))
       .map(normalizeElement)
       .filter(lead => lead.name !== "Firma bez nazwy");
 
@@ -268,7 +245,7 @@ export default async function handler(req, res) {
     });
 
   } catch (error) {
-    console.error("LeadFinder API:", error);
+    console.error("LeadFinder API error:", error);
 
     return res.status(502).json({
       error: error.message || "Nie udało się wykonać wyszukiwania."
