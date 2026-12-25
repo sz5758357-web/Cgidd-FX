@@ -1,5 +1,10 @@
 
-const OVERPASS_URL = "https://overpass-api.de/api/interpreter";
+const OVERPASS_SERVERS = [
+  "https://overpass-api.de/api/interpreter",
+  "https://overpass.kumi.systems/api/interpreter",
+  "https://overpass.private.coffee/api/interpreter"
+];
+
 const NOMINATIM_URL = "https://nominatim.openstreetmap.org/search";
 
 const CATEGORY_FILTERS = {
@@ -14,8 +19,22 @@ const CATEGORY_FILTERS = {
   services: '["office"]'
 };
 
-function escapeQuery(value) {
-  return String(value || "").replace(/["\\]/g, "");
+function clean(value) {
+  return String(value || "").replace(/["\\]/g, "").trim();
+}
+
+async function fetchWithTimeout(url, options = {}, timeout = 25000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeout);
+
+  try {
+    return await fetch(url, {
+      ...options,
+      signal: controller.signal
+    });
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function geocode(city, region) {
@@ -29,14 +48,14 @@ async function geocode(city, region) {
   url.searchParams.set("limit", "1");
   url.searchParams.set("countrycodes", "pl");
 
-  const response = await fetch(url, {
+  const response = await fetchWithTimeout(url, {
     headers: {
-      "User-Agent": "LeadFinderPRO/3.0"
+      "User-Agent": "LeadFinderPRO/3.1"
     }
-  });
+  }, 15000);
 
   if (!response.ok) {
-    throw new Error("Nie udało się znaleźć podanej miejscowości.");
+    throw new Error("Nie udało się połączyć z geokoderem OpenStreetMap.");
   }
 
   const data = await response.json();
@@ -51,11 +70,11 @@ async function geocode(city, region) {
   };
 }
 
-function buildOverpassQuery(lat, lon, category) {
+function buildQuery(lat, lon, category) {
   const filter = CATEGORY_FILTERS[category] || CATEGORY_FILTERS.all;
 
   return `
-[out:json][timeout:35];
+[out:json][timeout:30];
 (
   node(around:8000,${lat},${lon})${filter};
   way(around:8000,${lat},${lon})${filter};
@@ -65,7 +84,48 @@ out center tags;
 `;
 }
 
-function extractEmail(tags) {
+async function searchOverpass(query) {
+  let lastError = null;
+
+  for (const server of OVERPASS_SERVERS) {
+    try {
+      const response = await fetchWithTimeout(server, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: `data=${encodeURIComponent(query)}`
+      }, 40000);
+
+      if (!response.ok) {
+        lastError = new Error(
+          `Serwer ${server} zwrócił kod ${response.status}.`
+        );
+        continue;
+      }
+
+      const data = await response.json();
+
+      if (!Array.isArray(data.elements)) {
+        lastError = new Error("Serwer zwrócił nieprawidłowe dane.");
+        continue;
+      }
+
+      return data.elements;
+
+    } catch (error) {
+      lastError = error;
+    }
+  }
+
+  console.error("Wszystkie serwery Overpass zawiodły:", lastError);
+
+  throw new Error(
+    "Wszystkie serwery wyszukiwania są chwilowo niedostępne. Spróbuj ponownie za kilka minut."
+  );
+}
+
+function getEmail(tags) {
   return (
     tags.email ||
     tags["contact:email"] ||
@@ -74,7 +134,7 @@ function extractEmail(tags) {
   ).trim();
 }
 
-function extractPhone(tags) {
+function getPhone(tags) {
   return (
     tags.phone ||
     tags["contact:phone"] ||
@@ -82,7 +142,7 @@ function extractPhone(tags) {
   ).trim();
 }
 
-function extractWebsite(tags) {
+function getWebsite(tags) {
   return (
     tags.website ||
     tags["contact:website"] ||
@@ -105,9 +165,6 @@ function getAddress(tags) {
 function normalizeElement(element) {
   const tags = element.tags || {};
 
-  const lat = element.lat ?? element.center?.lat;
-  const lon = element.lon ?? element.center?.lon;
-
   return {
     id: `osm-${element.type}-${element.id}`,
     name: tags.name || "Firma bez nazwy",
@@ -120,38 +177,16 @@ function normalizeElement(element) {
       "Inna",
     address: getAddress(tags),
     city: tags["addr:city"] || "",
-    email: extractEmail(tags),
-    phone: extractPhone(tags),
-    website: extractWebsite(tags),
-    lat: lat ?? null,
-    lon: lon ?? null,
+    email: getEmail(tags),
+    phone: getPhone(tags),
+    website: getWebsite(tags),
+    lat: element.lat ?? element.center?.lat ?? null,
+    lon: element.lon ?? element.center?.lon ?? null,
     source: "OpenStreetMap"
   };
 }
 
-async function searchOverpass(query) {
-  const response = await fetch(OVERPASS_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/x-www-form-urlencoded"
-    },
-    body: `data=${encodeURIComponent(query)}`
-  });
-
-  if (!response.ok) {
-    throw new Error(
-      response.status === 429
-        ? "Serwer wyszukiwania jest przeciążony. Spróbuj za chwilę."
-        : "Błąd połączenia z OpenStreetMap."
-    );
-  }
-
-  const data = await response.json();
-  return data.elements || [];
-}
-
 export default async function handler(req, res) {
-  res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
 
@@ -173,24 +208,28 @@ export default async function handler(req, res) {
       emailOnly = false
     } = req.body || {};
 
-    if (!city || typeof city !== "string" || city.trim().length < 2) {
+    if (
+      typeof city !== "string" ||
+      city.trim().length < 2 ||
+      city.length > 100
+    ) {
       return res.status(400).json({
         error: "Podaj prawidłową nazwę miasta."
       });
     }
 
-    if (city.length > 100 || region.length > 100) {
+    if (typeof region !== "string" || region.length > 100) {
       return res.status(400).json({
-        error: "Podane dane są za długie."
+        error: "Nieprawidłowe województwo."
       });
     }
 
-    const coordinates = await geocode(
-      escapeQuery(city.trim()),
-      escapeQuery(region)
-    );
+    const safeCity = clean(city);
+    const safeRegion = clean(region);
 
-    const query = buildOverpassQuery(
+    const coordinates = await geocode(safeCity, safeRegion);
+
+    const query = buildQuery(
       coordinates.lat,
       coordinates.lon,
       category
@@ -223,16 +262,16 @@ export default async function handler(req, res) {
     return res.status(200).json({
       success: true,
       count: results.length,
-      city,
-      region,
+      city: safeCity,
+      region: safeRegion,
       results
     });
 
   } catch (error) {
-    console.error("LeadFinder search error:", error);
+    console.error("LeadFinder API:", error);
 
-    return res.status(500).json({
-      error: error.message || "Wystąpił nieoczekiwany błąd."
+    return res.status(502).json({
+      error: error.message || "Nie udało się wykonać wyszukiwania."
     });
   }
 }
