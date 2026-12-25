@@ -1,3 +1,4 @@
+
 {
   "version": 2,
   "functions": {
@@ -5,10 +6,23 @@
       "maxDuration": 60
     }
   },
-  "rewrites": [
+  "headers": [
     {
-      "source": "/api/search",
-      "destination": "/api/search.js"
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ]
     }
   ]
 }
