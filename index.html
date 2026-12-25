@@ -1,151 +1,439 @@
 
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#080d18">
+  <meta name="description" content="LeadFinder PRO — wyszukiwarka firm i potencjalnych klientów.">
   <title>LeadFinder PRO</title>
-  <link rel="stylesheet" href="/styles.css">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="styles.css">
 </head>
+
 <body>
+  <div class="ambient ambient-one"></div>
+  <div class="ambient ambient-two"></div>
+
   <div class="app-shell">
+
     <aside class="sidebar">
       <a class="brand" href="#">
         <span class="brand-mark">L</span>
-        <span><b>LeadFinder <i>PRO</i></b>
-        <small>BUSINESS DISCOVERY</small></span>
+        <span>
+          <b>LeadFinder <i>PRO</i></b>
+          <small>BUSINESS DISCOVERY</small>
+        </span>
       </a>
-      <button class="nav-link active" data-page="search">⌕ Wyszukiwarka</button>
-      <button class="nav-link" data-page="leads">▤ Baza klientów</button>
-      <button class="nav-link" data-page="history">◷ Historia</button>
-      <button class="nav-link" id="themeToggle">◐ Zmień motyw</button>
+
+      <div class="nav-caption">MENU GŁÓWNE</div>
+
+      <button class="nav-link active" data-page="dashboard">
+        <span>⌕</span> Wyszukiwarka
+      </button>
+
+      <button class="nav-link" data-page="leads">
+        <span>♙</span> Moi klienci
+        <em id="leadsCount">0</em>
+      </button>
+
+      <button class="nav-link" data-page="history">
+        <span>◷</span> Historia
+      </button>
+
+      <div class="sidebar-bottom">
+        <div class="plan-card">
+          <div class="plan-icon">✦</div>
+          <b>LeadFinder PRO</b>
+          <p>Organizuj kontakty i odkrywaj nowe firmy.</p>
+          <span class="version">VERSION 3.0</span>
+        </div>
+
+        <div class="data-note">
+          <span class="pulse-dot"></span>
+          Źródło danych: OpenStreetMap
+        </div>
+      </div>
     </aside>
 
     <main class="main">
+
       <header class="topbar">
-        <div>
-          <div class="eyebrow">YOUR BUSINESS RADAR</div>
-          <h1 id="pageTitle">Wyszukiwarka firm</h1>
-          <p>Znajdź firmy, którym możesz zaproponować stronę internetową.</p>
+        <button class="mobile-brand" data-page="dashboard">
+          <span class="brand-mark">L</span>
+          LeadFinder <i>PRO</i>
+        </button>
+
+        <div class="topbar-heading">
+          <div class="eyebrow">PERSONAL BUSINESS WORKSPACE</div>
+          <h1 id="currentPageTitle">Wyszukiwarka</h1>
+          <p>Znajduj firmy i organizuj swoje kontakty.</p>
         </div>
-        <button class="button" id="exportTop">↓ Eksport CSV</button>
+
+        <div class="topbar-actions">
+          <button class="icon-button" id="themeToggle" aria-label="Zmień motyw">☀</button>
+          <button class="button button-secondary" id="exportCSV">
+            ↓ <span>Eksport CSV</span>
+          </button>
+        </div>
       </header>
 
-      <section id="page-search" class="page active">
-        <div class="hero">
-          <div class="hero-chip">SMART LOCAL SEARCH</div>
-          <h2>Odkrywaj firmy.<br><span>Znajduj możliwości.</span></h2>
-          <p>Wyszukuj lokalne firmy na podstawie publicznych danych.</p>
-        </div>
+      <!-- DASHBOARD -->
+      <section class="page active" id="page-dashboard">
 
-        <div class="stats-grid">
-          <article class="stat-card">Wyniki<strong id="statResults">0</strong></article>
-          <article class="stat-card">Publiczne e-maile<strong id="statEmails">0</strong></article>
-          <article class="stat-card">Zapisane firmy<strong id="statSaved">0</strong></article>
-          <article class="stat-card">Skontaktowane<strong id="statContacted">0</strong></article>
-        </div>
+        <section class="hero">
+          <div class="hero-copy">
+            <div class="hero-chip">
+              <span class="pulse-dot"></span>
+              BUSINESS DISCOVERY SYSTEM
+            </div>
 
-        <div class="workspace-grid">
-          <section class="panel">
-            <h3>Ustawienia wyszukiwania</h3>
+            <h2>Odkrywaj firmy.<br><span>Znajduj możliwości.</span></h2>
+
+            <p>
+              Wyszukuj lokalne firmy, sprawdzaj dostępne dane
+              kontaktowe i buduj własną bazę potencjalnych klientów.
+            </p>
+          </div>
+
+          <div class="hero-art">
+            <div class="orbit orbit-a"></div>
+            <div class="orbit orbit-b"></div>
+            <div class="radar-core">⌕</div>
+            <span class="radar-point point-a"></span>
+            <span class="radar-point point-b"></span>
+            <span class="radar-point point-c"></span>
+          </div>
+
+          <div class="hero-footer">
+            <span>LEADFINDER SYSTEM</span>
+            <span>VERSION 3.0</span>
+          </div>
+        </section>
+
+        <!-- STATYSTYKI -->
+        <section class="stats-grid">
+
+          <div class="stat-card">
+            <div class="stat-top">
+              Wszystkie zapisane
+              <span class="stat-icon blue">♙</span>
+            </div>
+            <strong id="statTotal">0</strong>
+            <small>Firm w Twojej bazie</small>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-top">
+              Posiadają e-mail
+              <span class="stat-icon cyan">✉</span>
+            </div>
+            <strong id="statEmails">0</strong>
+            <small>Dostępne adresy e-mail</small>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-top">
+              Nowe kontakty
+              <span class="stat-icon violet">✦</span>
+            </div>
+            <strong id="statNew">0</strong>
+            <small>Oczekujące na kontakt</small>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-top">
+              Wyszukiwania
+              <span class="stat-icon green">⌕</span>
+            </div>
+            <strong id="statSearches">0</strong>
+            <small>Łączna historia</small>
+          </div>
+
+        </section>
+
+        <section class="workspace-grid">
+
+          <!-- FILTRY -->
+          <div class="panel search-panel">
+
+            <div class="panel-heading">
+              <div>
+                <div class="eyebrow">KONFIGURACJA</div>
+                <h3>Znajdź firmy</h3>
+              </div>
+              <span class="heading-icon">⌕</span>
+            </div>
+
             <form id="searchForm">
-              <label>Województwo</label>
-              <select id="region" class="control">
-                <option value="">Dowolne</option>
-                <option>Lubelskie</option>
-                <option>Mazowieckie</option>
-                <option>Małopolskie</option>
-                <option>Śląskie</option>
-                <option>Podkarpackie</option>
-                <option>Łódzkie</option>
+
+              <label class="field-label" for="region">
+                Województwo
+              </label>
+
+              <select class="control" id="region">
+                <option value="">Wybierz województwo</option>
+                <option value="dolnośląskie">Dolnośląskie</option>
+                <option value="kujawsko-pomorskie">Kujawsko-pomorskie</option>
+                <option value="lubelskie">Lubelskie</option>
+                <option value="lubuskie">Lubuskie</option>
+                <option value="łódzkie">Łódzkie</option>
+                <option value="małopolskie">Małopolskie</option>
+                <option value="mazowieckie">Mazowieckie</option>
+                <option value="opolskie">Opolskie</option>
+                <option value="podkarpackie">Podkarpackie</option>
+                <option value="podlaskie">Podlaskie</option>
+                <option value="pomorskie">Pomorskie</option>
+                <option value="śląskie">Śląskie</option>
+                <option value="świętokrzyskie">Świętokrzyskie</option>
+                <option value="warmińsko-mazurskie">Warmińsko-mazurskie</option>
+                <option value="wielkopolskie">Wielkopolskie</option>
+                <option value="zachodniopomorskie">Zachodniopomorskie</option>
               </select>
 
-              <label>Miasto lub miejscowość</label>
-              <input id="city" class="control" placeholder="Np. Lublin" required>
+              <label class="field-label" for="city">
+                Miasto lub miejscowość
+                <span class="required">*</span>
+              </label>
 
-              <label>Branża</label>
-              <select id="category" class="control">
+              <div class="input-with-icon">
+                <span>⌖</span>
+                <input
+                  class="control"
+                  id="city"
+                  type="text"
+                  placeholder="Np. Lublin, Warszawa..."
+                  maxlength="100"
+                  required
+                >
+              </div>
+
+              <label class="field-label" for="category">
+                Branża
+              </label>
+
+              <select class="control" id="category">
                 <option value="all">Wszystkie branże</option>
-                <option value="food">Gastronomia</option>
-                <option value="beauty">Fryzjerzy i kosmetyka</option>
-                <option value="auto">Motoryzacja</option>
-                <option value="construction">Budownictwo</option>
-                <option value="health">Zdrowie</option>
-                <option value="retail">Sklepy</option>
-                <option value="services">Usługi lokalne</option>
+                <option value="restaurant">Restauracje i gastronomia</option>
+                <option value="shop">Sklepy</option>
+                <option value="beauty">Salony kosmetyczne</option>
+                <option value="construction">Budownictwo i remonty</option>
+                <option value="automotive">Motoryzacja</option>
+                <option value="health">Zdrowie i medycyna</option>
+                <option value="services">Biura i usługi</option>
+                <option value="hotel">Hotele i noclegi</option>
               </select>
 
-              <label class="switch-row">
-                <span>Wymagaj publicznego e-maila</span>
-                <input type="checkbox" id="onlyEmail" checked>
-              </label>
+              <div class="filter-title">DODATKOWE FILTRY</div>
 
               <label class="switch-row">
-                <span>Bez wykrytej strony WWW</span>
-                <input type="checkbox" id="noWebsite" checked>
+                <span>
+                  <b>Tylko firmy z e-mailem</b>
+                  <small>Pokaż dostępny adres e-mail</small>
+                </span>
+                <input type="checkbox" id="emailOnly">
+                <i></i>
               </label>
 
-              <label class="switch-row">
-                <span>Pokaż zapisane firmy</span>
-                <input type="checkbox" id="includeSaved">
-              </label>
+              <div class="search-status" id="searchStatus">
+                <span class="status-dot"></span>
+                Gotowy do wyszukiwania
+              </div>
 
-              <button class="button button-primary" id="searchButton" type="submit">
-                Rozpocznij wyszukiwanie →
+              <button
+                class="button button-primary search-submit"
+                id="searchButton"
+                type="submit"
+              >
+                <span>⌕</span>
+                Szukaj firm
+                <b>→</b>
               </button>
-              <div id="searchStatus">Gotowy do wyszukiwania</div>
-            </form>
-          </section>
 
-          <section class="panel">
+            </form>
+          </div>
+
+          <!-- WYNIKI -->
+          <div class="panel results-panel">
+
             <div class="results-heading">
-              <h3>Wyniki wyszukiwania</h3>
-              <input id="resultFilter" class="control" placeholder="Filtruj...">
+              <div>
+                <div class="eyebrow">WYNIKI WYSZUKIWANIA</div>
+                <h3>Znalezione firmy <span class="count-pill" id="resultsCount">0</span></h3>
+              </div>
+
+              <div class="results-tools">
+                <input
+                  class="control"
+                  id="resultsSearch"
+                  placeholder="Szukaj w wynikach..."
+                >
+
+                <select class="control compact-control" id="resultsSort">
+                  <option value="default">Domyślnie</option>
+                  <option value="name">Nazwa</option>
+                  <option value="email">E-mail</option>
+                </select>
+              </div>
             </div>
-            <div id="resultsList">
-              <p>Wpisz miejscowość, aby rozpocząć.</p>
+
+            <div class="results-list" id="resultsList">
+              <div class="empty-state">
+                <div class="empty-visual">⌕</div>
+                <b>Gotowy do wyszukiwania</b>
+                <p>Wybierz miejscowość i branżę, a następnie rozpocznij wyszukiwanie.</p>
+              </div>
             </div>
-            <button class="button" id="exportResults">Eksportuj wyniki</button>
-          </section>
+
+            <div class="results-footer">
+              <span>Dane pochodzą z OpenStreetMap.</span>
+              <button class="text-button" data-page="leads">
+                Zobacz bazę klientów →
+              </button>
+            </div>
+
+          </div>
+        </section>
+
+        <div class="disclaimer">
+          <span>ⓘ</span>
+          <p>
+            <b>Informacja:</b> brak strony oznacza brak adresu WWW
+            w danych OpenStreetMap, a nie potwierdzenie, że firma
+            nie posiada strony internetowej. Dane mogą być niekompletne.
+          </p>
         </div>
 
-        <p class="disclaimer">
-          Brak strony WWW w OpenStreetMap nie oznacza, że firma na pewno jej nie posiada.
-        </p>
       </section>
 
-      <section id="page-leads" class="page">
-        <h2>Baza potencjalnych klientów</h2>
-        <input id="leadFilter" class="control" placeholder="Szukaj firmy...">
-        <div id="pipelineSummary"></div>
-        <div id="leadsList"></div>
-        <button class="button" id="exportLeads">Eksportuj bazę</button>
+      <!-- BAZA KLIENTÓW -->
+      <section class="page" id="page-leads">
+
+        <div class="page-intro">
+          <div>
+            <div class="eyebrow">YOUR BUSINESS DATABASE</div>
+            <h2>Twoi potencjalni klienci</h2>
+            <p>Zarządzaj zapisanymi firmami i ich statusem.</p>
+          </div>
+
+          <button class="button button-primary" id="exportCSV">
+            ↓ Eksportuj CSV
+          </button>
+        </div>
+
+        <div class="pipeline-summary">
+          <div class="pipeline-box">
+            <small>Wszystkie firmy</small>
+            <b id="pipelineTotal">0</b>
+          </div>
+          <div class="pipeline-box">
+            <small>Nowe</small>
+            <b id="pipelineNew">0</b>
+          </div>
+          <div class="pipeline-box">
+            <small>Do kontaktu</small>
+            <b id="pipelineContact">0</b>
+          </div>
+          <div class="pipeline-box">
+            <small>Zainteresowani</small>
+            <b id="pipelineInterested">0</b>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="table-toolbar">
+            <div>
+              <h3>Baza firm</h3>
+              <p>Twoje zapisane kontakty</p>
+            </div>
+
+            <input
+              class="control"
+              id="leadsSearch"
+              placeholder="Szukaj firmy..."
+            >
+          </div>
+
+          <div id="leadsList">
+            <div class="empty-state">
+              <div class="empty-visual">♙</div>
+              <b>Twoja baza jest pusta</b>
+              <p>Zapisz pierwszą firmę z wyszukiwarki.</p>
+            </div>
+          </div>
+        </div>
+
       </section>
 
-      <section id="page-history" class="page">
-        <h2>Historia wyszukiwań</h2>
-        <button class="button" id="clearHistory">Wyczyść historię</button>
-        <div id="historyList"></div>
+      <!-- HISTORIA -->
+      <section class="page" id="page-history">
+
+        <div class="page-intro">
+          <div>
+            <div class="eyebrow">SEARCH ACTIVITY</div>
+            <h2>Historia wyszukiwania</h2>
+            <p>Sprawdź poprzednie wyszukiwania.</p>
+          </div>
+
+          <button class="button button-secondary" id="clearHistory">
+            Wyczyść historię
+          </button>
+        </div>
+
+        <div class="panel">
+          <div class="table-toolbar">
+            <div>
+              <h3>Ostatnia aktywność</h3>
+              <p>Lista ostatnich wyszukiwań</p>
+            </div>
+          </div>
+
+          <div id="historyList"></div>
+        </div>
+
       </section>
+
     </main>
   </div>
 
-  <div class="mobile-nav">
-    <button data-page="search">⌕ Szukaj</button>
-    <button data-page="leads">▤ Baza</button>
-    <button data-page="history">◷ Historia</button>
-    <button id="mobileTheme">◐ Motyw</button>
-  </div>
+  <!-- NAWIGACJA TELEFONICZNA -->
+  <nav class="mobile-nav">
+    <button class="active" data-page="dashboard">
+      <span>⌕</span>
+      Szukaj
+    </button>
 
-  <div id="toastRegion"></div>
+    <button data-page="leads">
+      <span>♙</span>
+      Klienci
+    </button>
 
-  <dialog id="leadDialog">
-    <h3 id="dialogName"></h3>
-    <div id="dialogBody"></div>
-    <button id="closeDialog">Zamknij</button>
+    <button data-page="history">
+      <span>◷</span>
+      Historia
+    </button>
+  </nav>
+
+  <!-- OKNO SZCZEGÓŁÓW -->
+  <dialog class="lead-dialog" id="leadDialog">
+    <div class="dialog-head">
+      <div>
+        <div class="eyebrow">COMPANY INFORMATION</div>
+        <h3>Szczegóły firmy</h3>
+      </div>
+
+      <button class="icon-button" id="closeDialog" aria-label="Zamknij">
+        ×
+      </button>
+    </div>
+
+    <div id="leadDetails"></div>
   </dialog>
 
-  <script src="/app.js" defer></script>
+  <script src="app.js"></script>
 </body>
 </html>
