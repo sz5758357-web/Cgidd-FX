@@ -1,156 +1,156 @@
-"use strict";
 
 const OVERPASS_URL = "https://overpass-api.de/api/interpreter";
 const NOMINATIM_URL = "https://nominatim.openstreetmap.org/search";
 
 const CATEGORY_FILTERS = {
-  all: "",
+  all: '["name"]',
   restaurant: '["amenity"~"restaurant|cafe|fast_food|bar"]',
-  shop: '["shop"]',
-  beauty: '["shop"~"beauty"]',
+  beauty: '["shop"~"beauty|hairdresser"]',
   construction: '["craft"~"builder|electrician|plumber|painter"]',
-  automotive: '["shop"~"car|car_repair|car_parts"]',
-  health: '["amenity"~"doctors|dentist|clinic|pharmacy"]',
-  services: '["office"]',
-  hotel: '["tourism"~"hotel|guest_house"]'
+  automotive: '["shop"~"car_repair|car"]',
+  health: '["amenity"~"clinic|dentist|pharmacy"]',
+  hotel: '["tourism"~"hotel|guest_house|hostel"]',
+  shop: '["shop"]',
+  services: '["office"]'
 };
 
-function clean(value, max = 120) {
-  return String(value || "").trim().slice(0, max);
+function escapeQuery(value) {
+  return String(value || "").replace(/["\\]/g, "");
 }
 
-function getCategory(tags = {}) {
-  return (
-    tags.shop ||
-    tags.amenity ||
-    tags.office ||
-    tags.craft ||
-    tags.tourism ||
-    tags.leisure ||
-    "Firma"
-  );
-}
+async function geocode(city, region) {
+  const location = region
+    ? `${city}, województwo ${region}, Polska`
+    : `${city}, Polska`;
 
-function getAddress(tags = {}) {
-  const street = tags["addr:street"];
-  const number = tags["addr:housenumber"];
-  const postcode = tags["addr:postcode"];
-  const city = tags["addr:city"];
-
-  const first = [street, number].filter(Boolean).join(" ");
-
-  return [first, postcode, city].filter(Boolean).join(", ");
-}
-
-function getEmail(tags = {}) {
-  return clean(tags.email || tags["contact:email"], 200);
-}
-
-function getWebsite(tags = {}) {
-  return clean(tags.website || tags["contact:website"], 300);
-}
-
-function getPhone(tags = {}) {
-  return clean(tags.phone || tags["contact:phone"], 80);
-}
-
-function normalizeCompany(element) {
-  const tags = element.tags || {};
-
-  const name = clean(tags.name || tags.brand || tags.operator, 150);
-
-  if (!name) return null;
-
-  const lat = element.lat ?? element.center?.lat;
-  const lon = element.lon ?? element.center?.lon;
-
-  return {
-    id: `${element.type}-${element.id}`,
-    name,
-    address: getAddress(tags),
-    category: getCategory(tags),
-    email: getEmail(tags),
-    phone: getPhone(tags),
-    website: getWebsite(tags),
-    coordinates: lat != null && lon != null
-      ? { lat, lon }
-      : null,
-    source: "OpenStreetMap"
-  };
-}
-
-async function findLocation(city) {
   const url = new URL(NOMINATIM_URL);
-
-  url.searchParams.set("q", city);
+  url.searchParams.set("q", location);
   url.searchParams.set("format", "jsonv2");
   url.searchParams.set("limit", "1");
-  url.searchParams.set("addressdetails", "1");
   url.searchParams.set("countrycodes", "pl");
 
   const response = await fetch(url, {
     headers: {
-      "User-Agent": "LeadFinderPRO/1.0"
+      "User-Agent": "LeadFinderPRO/3.0"
     }
   });
 
   if (!response.ok) {
-    throw new Error("Nie udało się znaleźć miejscowości.");
+    throw new Error("Nie udało się znaleźć podanej miejscowości.");
   }
 
   const data = await response.json();
 
   if (!data.length) {
-    throw new Error("Nie znaleziono takiej miejscowości.");
+    throw new Error("Nie znaleziono miejscowości. Sprawdź nazwę i województwo.");
   }
 
   return {
     lat: Number(data[0].lat),
-    lon: Number(data[0].lon),
-    name: data[0].display_name
+    lon: Number(data[0].lon)
   };
 }
 
-async function searchOverpass(location, category) {
-  const filter = CATEGORY_FILTERS[category] ?? "";
+function buildOverpassQuery(lat, lon, category) {
+  const filter = CATEGORY_FILTERS[category] || CATEGORY_FILTERS.all;
 
-  const around = 12000;
-
-  const query = `
+  return `
 [out:json][timeout:35];
 (
-  node["name"]${filter}(around:${around},${location.lat},${location.lon});
-  way["name"]${filter}(around:${around},${location.lat},${location.lon});
-  relation["name"]${filter}(around:${around},${location.lat},${location.lon});
+  node(around:8000,${lat},${lon})${filter};
+  way(around:8000,${lat},${lon})${filter};
+  relation(around:8000,${lat},${lon})${filter};
 );
-out center tags 250;
+out center tags;
 `;
+}
 
+function extractEmail(tags) {
+  return (
+    tags.email ||
+    tags["contact:email"] ||
+    tags["contact:mail"] ||
+    ""
+  ).trim();
+}
+
+function extractPhone(tags) {
+  return (
+    tags.phone ||
+    tags["contact:phone"] ||
+    ""
+  ).trim();
+}
+
+function extractWebsite(tags) {
+  return (
+    tags.website ||
+    tags["contact:website"] ||
+    tags.url ||
+    ""
+  ).trim();
+}
+
+function getAddress(tags) {
+  const parts = [
+    tags["addr:street"],
+    tags["addr:housenumber"],
+    tags["addr:postcode"],
+    tags["addr:city"] || tags["addr:place"]
+  ].filter(Boolean);
+
+  return parts.join(" ") || "Brak adresu w OpenStreetMap";
+}
+
+function normalizeElement(element) {
+  const tags = element.tags || {};
+
+  const lat = element.lat ?? element.center?.lat;
+  const lon = element.lon ?? element.center?.lon;
+
+  return {
+    id: `osm-${element.type}-${element.id}`,
+    name: tags.name || "Firma bez nazwy",
+    category:
+      tags.amenity ||
+      tags.shop ||
+      tags.office ||
+      tags.craft ||
+      tags.tourism ||
+      "Inna",
+    address: getAddress(tags),
+    city: tags["addr:city"] || "",
+    email: extractEmail(tags),
+    phone: extractPhone(tags),
+    website: extractWebsite(tags),
+    lat: lat ?? null,
+    lon: lon ?? null,
+    source: "OpenStreetMap"
+  };
+}
+
+async function searchOverpass(query) {
   const response = await fetch(OVERPASS_URL, {
     method: "POST",
     headers: {
-      "Content-Type": "application/x-www-form-urlencoded",
-      "User-Agent": "LeadFinderPRO/1.0"
+      "Content-Type": "application/x-www-form-urlencoded"
     },
-    body: new URLSearchParams({ data: query })
+    body: `data=${encodeURIComponent(query)}`
   });
 
   if (!response.ok) {
     throw new Error(
       response.status === 429
-        ? "Serwer danych jest chwilowo przeciążony. Spróbuj później."
-        : "Nie udało się pobrać danych OpenStreetMap."
+        ? "Serwer wyszukiwania jest przeciążony. Spróbuj za chwilę."
+        : "Błąd połączenia z OpenStreetMap."
     );
   }
 
   const data = await response.json();
-
-  return (data.elements || [])
-    .map(normalizeCompany)
-    .filter(Boolean);
+  return data.elements || [];
 }
 
-module.exports = async function handler(req, res) {
+export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
@@ -166,58 +166,73 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    const body = typeof req.body === "string"
-      ? JSON.parse(req.body)
-      : req.body || {};
+    const {
+      city,
+      region = "",
+      category = "all",
+      emailOnly = false
+    } = req.body || {};
 
-    const city = clean(body.city, 100);
-    const category = clean(body.category || "all", 40);
-    const emailOnly = Boolean(body.emailOnly);
-
-    if (!city) {
+    if (!city || typeof city !== "string" || city.trim().length < 2) {
       return res.status(400).json({
-        error: "Podaj miasto lub miejscowość."
+        error: "Podaj prawidłową nazwę miasta."
       });
     }
 
-    if (!Object.prototype.hasOwnProperty.call(
-      CATEGORY_FILTERS,
+    if (city.length > 100 || region.length > 100) {
+      return res.status(400).json({
+        error: "Podane dane są za długie."
+      });
+    }
+
+    const coordinates = await geocode(
+      escapeQuery(city.trim()),
+      escapeQuery(region)
+    );
+
+    const query = buildOverpassQuery(
+      coordinates.lat,
+      coordinates.lon,
       category
-    )) {
-      return res.status(400).json({
-        error: "Nieprawidłowa kategoria."
-      });
-    }
+    );
 
-    const location = await findLocation(city);
+    const elements = await searchOverpass(query);
 
-    let results = await searchOverpass(location, category);
-
-    // Zostawiamy firmy bez wpisanej strony WWW w OSM.
-    results = results.filter(company => !company.website);
-
-    if (emailOnly) {
-      results = results.filter(company => company.email);
-    }
+    let results = elements
+      .map(normalizeElement)
+      .filter(lead => lead.name !== "Firma bez nazwy");
 
     const unique = new Map();
 
-    for (const company of results) {
-      unique.set(company.id, company);
+    for (const lead of results) {
+      unique.set(lead.id, lead);
     }
+
+    results = [...unique.values()];
+
+    if (emailOnly) {
+      results = results.filter(lead => lead.email);
+    }
+
+    results.sort((a, b) => {
+      if (a.email && !b.email) return -1;
+      if (!a.email && b.email) return 1;
+      return a.name.localeCompare(b.name, "pl");
+    });
 
     return res.status(200).json({
       success: true,
-      location: location.name,
-      count: unique.size,
-      results: [...unique.values()]
+      count: results.length,
+      city,
+      region,
+      results
     });
 
   } catch (error) {
-    console.error("LeadFinder API:", error);
+    console.error("LeadFinder search error:", error);
 
     return res.status(500).json({
-      error: error.message || "Wewnętrzny błąd serwera."
+      error: error.message || "Wystąpił nieoczekiwany błąd."
     });
   }
-};
+}
