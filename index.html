@@ -1,0 +1,151 @@
+
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080d18">
+  <title>LeadFinder PRO</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#">
+        <span class="brand-mark">L</span>
+        <span><b>LeadFinder <i>PRO</i></b>
+        <small>BUSINESS DISCOVERY</small></span>
+      </a>
+      <button class="nav-link active" data-page="search">⌕ Wyszukiwarka</button>
+      <button class="nav-link" data-page="leads">▤ Baza klientów</button>
+      <button class="nav-link" data-page="history">◷ Historia</button>
+      <button class="nav-link" id="themeToggle">◐ Zmień motyw</button>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <div class="eyebrow">YOUR BUSINESS RADAR</div>
+          <h1 id="pageTitle">Wyszukiwarka firm</h1>
+          <p>Znajdź firmy, którym możesz zaproponować stronę internetową.</p>
+        </div>
+        <button class="button" id="exportTop">↓ Eksport CSV</button>
+      </header>
+
+      <section id="page-search" class="page active">
+        <div class="hero">
+          <div class="hero-chip">SMART LOCAL SEARCH</div>
+          <h2>Odkrywaj firmy.<br><span>Znajduj możliwości.</span></h2>
+          <p>Wyszukuj lokalne firmy na podstawie publicznych danych.</p>
+        </div>
+
+        <div class="stats-grid">
+          <article class="stat-card">Wyniki<strong id="statResults">0</strong></article>
+          <article class="stat-card">Publiczne e-maile<strong id="statEmails">0</strong></article>
+          <article class="stat-card">Zapisane firmy<strong id="statSaved">0</strong></article>
+          <article class="stat-card">Skontaktowane<strong id="statContacted">0</strong></article>
+        </div>
+
+        <div class="workspace-grid">
+          <section class="panel">
+            <h3>Ustawienia wyszukiwania</h3>
+            <form id="searchForm">
+              <label>Województwo</label>
+              <select id="region" class="control">
+                <option value="">Dowolne</option>
+                <option>Lubelskie</option>
+                <option>Mazowieckie</option>
+                <option>Małopolskie</option>
+                <option>Śląskie</option>
+                <option>Podkarpackie</option>
+                <option>Łódzkie</option>
+              </select>
+
+              <label>Miasto lub miejscowość</label>
+              <input id="city" class="control" placeholder="Np. Lublin" required>
+
+              <label>Branża</label>
+              <select id="category" class="control">
+                <option value="all">Wszystkie branże</option>
+                <option value="food">Gastronomia</option>
+                <option value="beauty">Fryzjerzy i kosmetyka</option>
+                <option value="auto">Motoryzacja</option>
+                <option value="construction">Budownictwo</option>
+                <option value="health">Zdrowie</option>
+                <option value="retail">Sklepy</option>
+                <option value="services">Usługi lokalne</option>
+              </select>
+
+              <label class="switch-row">
+                <span>Wymagaj publicznego e-maila</span>
+                <input type="checkbox" id="onlyEmail" checked>
+              </label>
+
+              <label class="switch-row">
+                <span>Bez wykrytej strony WWW</span>
+                <input type="checkbox" id="noWebsite" checked>
+              </label>
+
+              <label class="switch-row">
+                <span>Pokaż zapisane firmy</span>
+                <input type="checkbox" id="includeSaved">
+              </label>
+
+              <button class="button button-primary" id="searchButton" type="submit">
+                Rozpocznij wyszukiwanie →
+              </button>
+              <div id="searchStatus">Gotowy do wyszukiwania</div>
+            </form>
+          </section>
+
+          <section class="panel">
+            <div class="results-heading">
+              <h3>Wyniki wyszukiwania</h3>
+              <input id="resultFilter" class="control" placeholder="Filtruj...">
+            </div>
+            <div id="resultsList">
+              <p>Wpisz miejscowość, aby rozpocząć.</p>
+            </div>
+            <button class="button" id="exportResults">Eksportuj wyniki</button>
+          </section>
+        </div>
+
+        <p class="disclaimer">
+          Brak strony WWW w OpenStreetMap nie oznacza, że firma na pewno jej nie posiada.
+        </p>
+      </section>
+
+      <section id="page-leads" class="page">
+        <h2>Baza potencjalnych klientów</h2>
+        <input id="leadFilter" class="control" placeholder="Szukaj firmy...">
+        <div id="pipelineSummary"></div>
+        <div id="leadsList"></div>
+        <button class="button" id="exportLeads">Eksportuj bazę</button>
+      </section>
+
+      <section id="page-history" class="page">
+        <h2>Historia wyszukiwań</h2>
+        <button class="button" id="clearHistory">Wyczyść historię</button>
+        <div id="historyList"></div>
+      </section>
+    </main>
+  </div>
+
+  <div class="mobile-nav">
+    <button data-page="search">⌕ Szukaj</button>
+    <button data-page="leads">▤ Baza</button>
+    <button data-page="history">◷ Historia</button>
+    <button id="mobileTheme">◐ Motyw</button>
+  </div>
+
+  <div id="toastRegion"></div>
+
+  <dialog id="leadDialog">
+    <h3 id="dialogName"></h3>
+    <div id="dialogBody"></div>
+    <button id="closeDialog">Zamknij</button>
+  </dialog>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>
